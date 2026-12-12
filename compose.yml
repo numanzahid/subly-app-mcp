@@ -7,6 +7,11 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      TOOL_LOG_ENABLED: ${TOOL_LOG_ENABLED:-false}
+      TOOL_LOG_DIR: /tool-logs
+    volumes:
+      - ${TOOL_LOG_DIR:-./logs}:/tool-logs
     expose:
       - "3000"
     networks:

@@ -1,6 +1,8 @@
 # Generated artifacts
 node_modules/
 dist/
+logs/
+tool-calls.jsonl*
 
 # Secrets and local credentials
 .env

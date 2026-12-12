@@ -1,7 +1,7 @@
 import express, { type Request, type Response } from "express";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
+import { AuditedMcpServer, identifyClient, openToolAudit } from "./tool-audit.js";
 
 const PORT = Number(process.env.PORT ?? "3000");
 const SUBLY_BASE_URL = "https://web.subly.app/api/v1";
@@ -192,53 +192,13 @@ const transactionOptionalFields = {
   project_id: entityId.optional(),
 };
 
-function registerLoggedTool(
-  server: McpServer,
-  toolName: string,
-  config: Record<string, unknown>,
-  handler: (...args: any[]) => Promise<{
-    content: { type: "text"; text: string }[];
-    isError?: boolean;
-  }>,
-) {
-  server.registerTool(
-    toolName,
-    config as Parameters<McpServer["registerTool"]>[1],
-    async (...args: any[]) => {
-    const started = Date.now();
-    try {
-      const result = await handler(...args);
-      const isError = Boolean(result.isError);
-      logEvent("mcp_tool", {
-        tool: toolName,
-        ok: !isError,
-        is_error: isError,
-        duration_ms: Date.now() - started,
-      });
-      return result;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "unknown error";
-      logEvent("mcp_tool", {
-        tool: toolName,
-        ok: false,
-        is_error: true,
-        duration_ms: Date.now() - started,
-        error: message,
-      });
-      throw error;
-    }
-    },
-  );
-}
-
 function createServer() {
-  const server = new McpServer({
+  const server = new AuditedMcpServer({
     name: "subly-mcp",
     version: "1.0.0",
   });
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "list_projects",
     {
       title: "List Subly projects",
@@ -255,8 +215,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "get_project",
     {
       title: "Get a Subly project",
@@ -273,8 +232,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "list_expenses",
     {
       title: "List Subly expenses",
@@ -292,8 +250,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "get_expense",
     {
       title: "Get a Subly expense",
@@ -310,8 +267,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "list_revenue",
     {
       title: "List Subly revenue",
@@ -334,8 +290,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "get_revenue",
     {
       title: "Get a Subly revenue item",
@@ -352,8 +307,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "list_transactions",
     {
       title: "List Subly transactions",
@@ -381,8 +335,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "get_transaction",
     {
       title: "Get a Subly transaction",
@@ -399,8 +352,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "create_project",
     {
       title: "Create a Subly project",
@@ -422,8 +374,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "update_project",
     {
       title: "Update a Subly project",
@@ -442,8 +393,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "delete_project",
     {
       title: "Delete a Subly project",
@@ -461,8 +411,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "create_expense",
     {
       title: "Create a Subly expense",
@@ -485,8 +434,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "update_expense",
     {
       title: "Update a Subly expense",
@@ -512,8 +460,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "delete_expense",
     {
       title: "Delete a Subly expense",
@@ -531,8 +478,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "create_revenue",
     {
       title: "Create a Subly revenue item",
@@ -554,8 +500,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "update_revenue",
     {
       title: "Update a Subly revenue item",
@@ -580,8 +525,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "delete_revenue",
     {
       title: "Delete a Subly revenue item",
@@ -599,8 +543,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "create_transaction",
     {
       title: "Create a Subly transaction",
@@ -623,8 +566,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "update_transaction",
     {
       title: "Update a Subly transaction",
@@ -650,8 +592,7 @@ function createServer() {
     },
   );
 
-  registerLoggedTool(
-    server,
+  server.registerTool(
     "delete_transaction",
     {
       title: "Delete a Subly transaction",
@@ -675,6 +616,7 @@ function createServer() {
   return server;
 }
 
+const audit = openToolAudit(process.env.TOOL_LOG_ENABLED, process.env.TOOL_LOG_DIR || undefined);
 const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
@@ -707,11 +649,10 @@ app.all(MCP_PATH, async (request: Request, response: Response) => {
   });
 
   try {
-    await server.connect(transport);
+    await server.connectWithAudit(transport, audit, { client: identifyClient(request.get("user-agent")) });
     await transport.handleRequest(request, response, request.body);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "unknown error";
-    logEvent("mcp_request_failed", { error: message });
+  } catch {
+    logEvent("mcp_request_failed", {});
     if (!response.headersSent) {
       response.status(500).json({
         jsonrpc: "2.0",
