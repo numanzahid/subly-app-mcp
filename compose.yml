@@ -3,21 +3,16 @@ name: subly-mcp
 services:
   subly-mcp:
     build: .
-    container_name: subly-mcp
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
+      SUBLY_API_KEY: ${SUBLY_API_KEY:?Set SUBLY_API_KEY in .env}
+      MCP_PATH: ${MCP_PATH:?Set MCP_PATH in .env}
       APP_LOG_ENABLED: ${APP_LOG_ENABLED:-${TOOL_LOG_ENABLED:-false}}
       APP_LOG_DIR: /app-logs
     volumes:
       - ${APP_LOG_DIR:-${TOOL_LOG_DIR:-./logs}}:/app-logs
-    expose:
-      - "3000"
-    networks:
-      solidtime:
-        aliases:
-          - subly-mcp
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -47,8 +42,3 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
-networks:
-  solidtime:
-    external: true
-    name: solidtime_solidtime

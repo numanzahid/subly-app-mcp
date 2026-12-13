@@ -5,11 +5,12 @@ import { AuditedMcpServer, logRequests, openAppAudit } from "./app-audit.js";
 import type { AuditRequest } from "./app-audit.js";
 
 const PORT = Number(process.env.PORT ?? "3000");
+const HOST = process.env.HOST ?? "127.0.0.1";
 const SUBLY_BASE_URL = "https://web.subly.app/api/v1";
 
 const MCP_PATH = process.env.MCP_PATH;
-if (!MCP_PATH?.startsWith("/") || !MCP_PATH.endsWith("/mcp")) {
-  throw new Error("MCP_PATH must start with / and end with /mcp");
+if (!MCP_PATH || !/^\/[A-Za-z0-9_-]{32,128}\/mcp$/.test(MCP_PATH)) {
+  throw new Error("Set MCP_PATH to /<32 to 128 URL-safe characters>/mcp. Generate the secret with openssl rand -hex 32.");
 }
 
 function logEvent(
@@ -49,6 +50,7 @@ async function sublyRequest(
 
   const response = await fetch(url, {
     method,
+    redirect: "error",
     headers: {
       accept: "application/json",
       ...(options.body ? { "content-type": "application/json" } : {}),
@@ -666,6 +668,6 @@ const handleRequestError: ErrorRequestHandler = (error, _request, response, _nex
 };
 app.use(handleRequestError);
 
-app.listen(PORT, "0.0.0.0", () => {
+app.listen(PORT, HOST, () => {
   logEvent("server_start", { port: PORT, mcp_path: "[configured]" });
 });
