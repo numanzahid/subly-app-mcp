@@ -9,13 +9,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "express": "5.3.0",
-    "zod": "4.1.12"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/express": "5.0.5",
     "@types/node": "24.10.1",
     "typescript": "5.9.3"
-  }
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Connect Subly to AI tools through the Model Context Protocol"
 }
