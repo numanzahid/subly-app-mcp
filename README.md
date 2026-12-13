@@ -68,17 +68,17 @@ MCP endpoint: `POST/GET ${MCP_PATH}`
 | `SUBLY_API_KEY` | yes | Subly workspace API key |
 | `MCP_PATH` | yes | Capability path, e.g. `/<64-hex>/mcp` |
 | `PORT` | no | Listen port (default `3000`) |
-| `TOOL_LOG_ENABLED` | no | Set to `true` to enable tool audit logging (default `false`) |
-| `TOOL_LOG_DIR` | no | Tool log directory on the host when using Compose (default `./logs`) |
+| `APP_LOG_ENABLED` | no | Set to `true` to enable HTTP and tool audit logging (default `false`) |
+| `APP_LOG_DIR` | no | Log directory on the host when using Compose (default `./logs`) |
 
-## Tool call logs
+## Application audit log
 
-When enabled, the server writes `tool-calls.jsonl` with the timestamp, tool, outcome, duration, and a client hint from the user agent. The shared capability URL has no per-user identity. Tool arguments, returned data, headers, credentials, and the capability URL are excluded.
+When enabled, the server writes `app.jsonl`. HTTP entries record the time, method, route, status, duration, peer IP, and available client and forwarded IP hints. Tool entries record the tool and its outcome. Both share a generated request ID. The shared capability URL has no per-user identity. Raw URLs and queries, credentials, arguments, and returned data stay out of the file. The previous `TOOL_LOG_ENABLED` and `TOOL_LOG_DIR` settings still work.
 
 With Docker Compose, create the host log directory with mode `0700` and make it writable by container UID 1000. Add a host logrotate rule with the absolute path to your log file. The app opens the current file for each write, and `create` preserves the original owner and group.
 
 ```text
-/path/to/logs/tool-calls.jsonl {
+/path/to/logs/app.jsonl {
     daily
     rotate 30
     compress

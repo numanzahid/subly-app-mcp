@@ -8,10 +8,10 @@ services:
     env_file:
       - .env
     environment:
-      TOOL_LOG_ENABLED: ${TOOL_LOG_ENABLED:-false}
-      TOOL_LOG_DIR: /tool-logs
+      APP_LOG_ENABLED: ${APP_LOG_ENABLED:-${TOOL_LOG_ENABLED:-false}}
+      APP_LOG_DIR: /app-logs
     volumes:
-      - ${TOOL_LOG_DIR:-./logs}:/tool-logs
+      - ${APP_LOG_DIR:-${TOOL_LOG_DIR:-./logs}}:/app-logs
     expose:
       - "3000"
     networks:

@@ -1,7 +1,8 @@
-import express, { type Request, type Response } from "express";
+import express, { type ErrorRequestHandler, type Request, type Response } from "express";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
-import { AuditedMcpServer, identifyClient, openToolAudit } from "./tool-audit.js";
+import { AuditedMcpServer, logRequests, openAppAudit } from "./app-audit.js";
+import type { AuditRequest } from "./app-audit.js";
 
 const PORT = Number(process.env.PORT ?? "3000");
 const SUBLY_BASE_URL = "https://web.subly.app/api/v1";
@@ -23,11 +24,6 @@ function logEvent(
       ...fields,
     }),
   );
-}
-
-/** Avoid writing the secret URL segment into logs. */
-function redactPath(path: string) {
-  return path === MCP_PATH ? "[mcp]" : path;
 }
 
 const configuredApiKey = process.env.SUBLY_API_KEY;
@@ -616,24 +612,19 @@ function createServer() {
   return server;
 }
 
-const audit = openToolAudit(process.env.TOOL_LOG_ENABLED, process.env.TOOL_LOG_DIR || undefined);
+const audit = openAppAudit(process.env.APP_LOG_ENABLED ?? process.env.TOOL_LOG_ENABLED,
+  process.env.APP_LOG_DIR || process.env.TOOL_LOG_DIR || undefined);
 const app = express();
 app.disable("x-powered-by");
+if (audit) {
+  const mcpPath = MCP_PATH.toLowerCase();
+  app.use(logRequests(audit, path => {
+    const route = path.toLowerCase().replace(/\/$/, "");
+    if (route === mcpPath) return "/mcp";
+    return route === "/health" ? "/health" : "unmatched";
+  }));
+}
 app.use(express.json({ limit: "1mb" }));
-
-app.use((request, response, next) => {
-  const started = Date.now();
-  response.on("finish", () => {
-    logEvent("http_request", {
-      method: request.method,
-      path: redactPath(request.path),
-      status: response.statusCode,
-      duration_ms: Date.now() - started,
-      content_length: Number(response.getHeader("content-length")) || undefined,
-    });
-  });
-  next();
-});
 
 app.get("/health", (_request, response) => response.json({ status: "ok" }));
 
@@ -649,7 +640,7 @@ app.all(MCP_PATH, async (request: Request, response: Response) => {
   });
 
   try {
-    await server.connectWithAudit(transport, audit, { client: identifyClient(request.get("user-agent")) });
+    await server.connectWithAudit(transport, audit, response.locals.auditRequest as AuditRequest | undefined);
     await transport.handleRequest(request, response, request.body);
   } catch {
     logEvent("mcp_request_failed", {});
@@ -664,6 +655,16 @@ app.all(MCP_PATH, async (request: Request, response: Response) => {
 });
 
 app.use((_request, response) => response.status(404).send("Not Found"));
+
+const handleRequestError: ErrorRequestHandler = (error, _request, response, _next) => {
+  if (response.headersSent) {
+    response.destroy();
+    return;
+  }
+  const status = error?.status;
+  response.sendStatus(Number.isInteger(status) && status >= 400 && status < 600 ? status : 500);
+};
+app.use(handleRequestError);
 
 app.listen(PORT, "0.0.0.0", () => {
   logEvent("server_start", { port: PORT, mcp_path: "[configured]" });

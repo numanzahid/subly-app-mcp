@@ -3,6 +3,7 @@ node_modules/
 dist/
 logs/
 tool-calls.jsonl*
+app.jsonl*
 
 # Secrets and local credentials
 .env
